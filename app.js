@@ -62,7 +62,7 @@ document.querySelectorAll('[data-next]').forEach(b=>b.addEventListener('click',(
 $('#submit-btn').addEventListener('click',()=>{
   const m=missing(state.enterprise,'forced',ENTERPRISE.FORCED.length); if(m){toast(`Please answer all ${ENTERPRISE.FORCED.length} (${m} left).`);firstUnanswered('p2forced',state.enterprise,'forced',ENTERPRISE.FORCED.length);return;}
   renderResults(); saveToSheet(); show('results');
-  drawShareCard(); const dl=$('#dl-image'); if(dl) dl.onclick=downloadShareCard;
+  document.querySelectorAll('[data-dl]').forEach(b=>b.onclick=()=>downloadCard(b.dataset.dl));
 });
 $('#print-btn').addEventListener('click',()=>window.print());
 
@@ -141,18 +141,18 @@ function renderResults(){
     </div>
     <div class="insight"><p>${insight}</p><p class="muted">${gapLine}</p></div>
     <div class="chart-grid">
-      <div class="card-dark"><h3>1 &middot; Your personal profile</h3>${radar([{byQ:P.byQ,color:YOU_COLOR}])}</div>
-      <div class="card-dark"><h3>2 &middot; Your organization</h3>${radar([{byQ:E.byQ,color:ORG_COLOR}])}</div>
+      <div class="card-dark"><h3>1 &middot; Your personal profile</h3>${radar([{byQ:P.byQ,color:YOU_COLOR}])}<div class="card-dl-row"><button class="btn btn-ghost card-dl" data-dl="personal">Download image</button></div></div>
+      <div class="card-dark"><h3>2 &middot; Your organization</h3>${radar([{byQ:E.byQ,color:ORG_COLOR}])}<div class="card-dl-row"><button class="btn btn-ghost card-dl" data-dl="organization">Download image</button></div></div>
     </div>
-    <div class="card-dark"><h3>3 &middot; You vs your organization</h3>${radar([{byQ:P.byQ,color:YOU_COLOR},{byQ:E.byQ,color:ORG_COLOR}])}${legend()}</div>
+    <div class="card-dark"><h3>3 &middot; You vs your organization</h3>${radar([{byQ:P.byQ,color:YOU_COLOR},{byQ:E.byQ,color:ORG_COLOR}])}${legend()}<div class="card-dl-row"><button class="btn btn-ghost card-dl" data-dl="overlay">Download image</button></div></div>
     <div class="card-dark"><h3>Scores &amp; rankings</h3>
       <table class="cmp-table">
         <thead><tr><th>Quadrant</th><th>You</th><th></th><th>Org</th><th></th><th>Gap</th></tr></thead>
         <tbody>${rows}</tbody>
       </table>
       <p class="muted" style="margin-top:10px">Gap is your score minus your organization's, in points. Positive means stronger in you than in the organization.</p>
-    </div>
-    <div class="card-dark share-block"><h3>Save your alignment</h3><canvas id="sharecard" class="share-canvas" width="1080" height="1350"></canvas><button id="dl-image" class="btn btn-primary btn-block" style="margin-top:16px">Download image</button></div>`;
+      <div class="card-dl-row"><button class="btn btn-ghost card-dl" data-dl="scores">Download image</button></div>
+    </div>`;
 }
 
 // ---- save to sheet ----
@@ -171,54 +171,82 @@ function buildRecord(){
 function saveToSheet(){ if(typeof SHEET_ENDPOINT==="undefined"||!SHEET_ENDPOINT) return;
   try{ fetch(SHEET_ENDPOINT,{method:"POST",mode:"no-cors",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify(buildRecord())}); }catch(e){} }
 
-// ---- share card (canvas, overlay) ----
-function cardRadar(g,P,E,cx,cy,R){
+// ---- downloadable section images ----
+let LOGO=null;
+function ensureLogo(){ return new Promise(res=>{ if(LOGO)return res(); const i=new Image(); i.onload=()=>{LOGO=i;res();}; i.onerror=res; i.src="logo-mark.png"; }); }
+async function ready(){ try{ if(document.fonts&&document.fonts.ready) await document.fonts.ready; }catch(e){} await ensureLogo(); }
+function drawHeader(g,W){ const hh=48; g.font="600 34px 'General Sans',sans-serif"; const tw=g.measureText("bootleg").width; let ww=LOGO?hh*LOGO.width/LOGO.height:0; const sx=(W-(ww+(ww?16:0)+tw))/2; if(LOGO) g.drawImage(LOGO,sx,62,ww,hh); g.fillStyle="#fff"; g.font="600 34px 'General Sans',sans-serif"; g.textAlign="left"; g.textBaseline="middle"; g.fillText("bootleg",sx+ww+(ww?16:0),62+hh/2); g.textAlign="center"; g.textBaseline="alphabetic"; }
+function drawFooter(g,W){ g.textAlign="center"; g.fillStyle="#8A8A8A"; g.font="400 19px 'IBM Plex Mono',monospace"; g.fillText("www.ciabootleg.ph    \u00b7    info@bootleg.ph    \u00b7    @ciabootlegmanila",W/2,1300); }
+function fillFor(c){ return c===YOU_COLOR?"rgba(251,80,0,.16)":"rgba(59,158,255,.16)"; }
+function cardRadar(g,sets,cx,cy,R){
   const dir={A:[-0.7071,-0.7071],D:[0.7071,-0.7071],B:[-0.7071,0.7071],C:[0.7071,0.7071]}, oc=["A","D","C","B"];
   g.strokeStyle="#2A2A2A"; g.lineWidth=2;
   [0.25,0.5,0.75,1].forEach(f=>{g.beginPath();g.arc(cx,cy,R*f,0,Math.PI*2);g.stroke();});
   oc.forEach(q=>{g.beginPath();g.moveTo(cx,cy);g.lineTo(cx+dir[q][0]*R,cy+dir[q][1]*R);g.stroke();});
-  [[P,YOU_COLOR,"rgba(251,80,0,.16)"],[E,ORG_COLOR,"rgba(59,158,255,.16)"]].forEach(([S,col,fill])=>{
-    g.beginPath(); oc.forEach((q,i)=>{const x=cx+dir[q][0]*R*S.byQ[q].combined,y=cy+dir[q][1]*R*S.byQ[q].combined; i?g.lineTo(x,y):g.moveTo(x,y);}); g.closePath();
-    g.fillStyle=fill; g.fill(); g.strokeStyle=col; g.lineWidth=3; g.stroke();
-    oc.forEach(q=>{const x=cx+dir[q][0]*R*S.byQ[q].combined,y=cy+dir[q][1]*R*S.byQ[q].combined;g.beginPath();g.arc(x,y,6,0,Math.PI*2);g.fillStyle=col;g.fill();});
-  });
+  sets.forEach(([S,col])=>{ g.beginPath(); oc.forEach((q,i)=>{const x=cx+dir[q][0]*R*S.byQ[q].combined,y=cy+dir[q][1]*R*S.byQ[q].combined; i?g.lineTo(x,y):g.moveTo(x,y);}); g.closePath(); g.fillStyle=fillFor(col); g.fill(); g.strokeStyle=col; g.lineWidth=3; g.stroke(); oc.forEach(q=>{const x=cx+dir[q][0]*R*S.byQ[q].combined,y=cy+dir[q][1]*R*S.byQ[q].combined;g.beginPath();g.arc(x,y,6,0,Math.PI*2);g.fillStyle=col;g.fill();}); });
   g.fillStyle="#fff"; g.font="500 23px 'General Sans',sans-serif";
   const meta={A:["Analyst","right","bottom"],D:["Dreamer","left","bottom"],B:["Builder","right","top"],C:["Connector","left","top"]};
   oc.forEach(q=>{const x=cx+dir[q][0]*R*1.2,y=cy+dir[q][1]*R*1.2,m=meta[q];g.textAlign=m[1];g.textBaseline=m[2];g.fillText(m[0],x,y);});
   g.textAlign="center"; g.textBaseline="alphabetic";
 }
-async function drawShareCard(){
-  const cv=$('#sharecard'); if(!cv) return; const g=cv.getContext('2d'); if(!g) return; const W=1080,H=1350;
-  try{ if(document.fonts&&document.fonts.ready) await document.fonts.ready; }catch(e){}
-  const P=state._P||scoreSet(state.personal), E=state._E||scoreSet(state.enterprise);
-  const nm=(state.participant["Your name"]||"").trim(), org=(state.participant["Organization name"]||"").trim();
-  const title = nm&&org ? nm+" × "+org : (nm||org||"Whole-Brain Alignment");
-  g.fillStyle="#0A0A0A"; g.fillRect(0,0,W,H);
-  await new Promise(res=>{ const img=new Image(); img.onload=()=>{ const hh=48,ww=hh*img.width/img.height; const tw=(function(){const p=g.font;g.font="600 34px 'General Sans',sans-serif";const w=g.measureText("bootleg").width;g.font=p;return w;})(); const sx=(W-(ww+16+tw))/2; g.drawImage(img,sx,62,ww,hh); g.fillStyle="#fff"; g.font="600 34px 'General Sans',sans-serif"; g.textAlign="left"; g.textBaseline="middle"; g.fillText("bootleg",sx+ww+16,62+hh/2); res(); }; img.onerror=res; img.src="logo-mark.png"; });
-  g.textAlign="center"; g.textBaseline="alphabetic";
-  g.fillStyle="#fff"; g.font="500 40px 'General Sans',sans-serif"; g.fillText(title,W/2,196);
-  g.fillStyle="#C8C8C8"; g.font="500 20px 'IBM Plex Mono',monospace"; g.fillText("WHOLE-BRAIN ALIGNMENT",W/2,242);
-  // dual primary
-  g.font="600 34px 'General Sans',sans-serif"; g.textAlign="center";
-  g.fillStyle=YOU_COLOR; g.fillText("You: "+QNAME[P.ranked[0].q],W/2-0,300);
-  g.fillStyle=ORG_COLOR; g.fillText("Org: "+QNAME[E.ranked[0].q],W/2,344);
-  cardRadar(g,P,E,W/2,560,168);
-  // legend
-  g.textAlign="left"; g.font="500 22px 'IBM Plex Mono',monospace";
-  g.fillStyle=YOU_COLOR; g.fillRect(300,792,24,6); g.fillStyle="#C8C8C8"; g.fillText("You",334,800);
-  g.fillStyle=ORG_COLOR; g.fillRect(470,792,24,6); g.fillStyle="#C8C8C8"; g.fillText("Organization",504,800);
-  // comparison rows
-  g.textAlign="left"; let y=872;
-  g.fillStyle="#8A8A8A"; g.font="500 18px 'IBM Plex Mono',monospace";
-  g.fillText("QUADRANT",120,y); g.textAlign="right"; g.fillText("YOU",720,y); g.fillText("ORG",940,y); g.textAlign="left"; y+=14;
-  g.strokeStyle="#2A2A2A"; g.beginPath(); g.moveTo(120,y); g.lineTo(960,y); g.stroke(); y+=42;
-  order.forEach(q=>{ g.textAlign="left"; g.fillStyle="#fff"; g.font="600 30px 'General Sans',sans-serif"; g.fillText(QNAME[q],120,y);
-    g.textAlign="right"; g.fillStyle=YOU_COLOR; g.font="700 32px 'General Sans',sans-serif"; g.fillText(Math.round(P.byQ[q].combined*100)+"%",720,y);
-    g.fillStyle=ORG_COLOR; g.fillText(Math.round(E.byQ[q].combined*100)+"%",940,y); y+=62; });
-  g.textAlign="center"; g.fillStyle="#8A8A8A"; g.font="400 19px 'IBM Plex Mono',monospace";
-  g.fillText("www.ciabootleg.ph    ·    info@bootleg.ph    ·    @ciabootlegmanila",W/2,1300);
+function drawLegendRow(g,y,cx){ g.font="500 22px 'IBM Plex Mono',monospace"; g.textAlign="left"; g.textBaseline="alphabetic";
+  g.fillStyle=YOU_COLOR; g.fillRect(cx-230,y-14,24,6); g.fillStyle="#C8C8C8"; g.fillText("You",cx-196,y);
+  g.fillStyle=ORG_COLOR; g.fillRect(cx-40,y-14,24,6); g.fillStyle="#C8C8C8"; g.fillText("Organization",cx-4,y); g.textAlign="center"; }
+function drawRankList(g,S,meta,color,y0){ var levels=["Primary","Secondary","Tertiary","Fourth"], y=y0;
+  S.ranked.forEach(function(x,i){ var isP=i===0;
+    g.textAlign="left"; g.textBaseline="alphabetic";
+    g.fillStyle=isP?color:"#8A8A8A"; g.font="500 17px 'IBM Plex Mono',monospace"; g.fillText(levels[i].toUpperCase(),120,y);
+    g.fillStyle="#fff"; g.font="600 34px 'General Sans',sans-serif"; g.fillText(QNAME[x.q],120,y+36);
+    g.fillStyle="#8A8A8A"; g.font="400 20px 'General Sans',sans-serif"; g.fillText(meta[x.q].words,120,y+64);
+    g.textAlign="right"; g.fillStyle=isP?color:"#C8C8C8"; g.font="700 40px 'General Sans',sans-serif"; g.fillText(Math.round(x.combined*100)+"%",962,y+34);
+    y+=106; });
 }
-function downloadShareCard(){ const cv=$('#sharecard'); if(!cv) return;
-  cv.toBlob(function(b){ if(!b) return; const url=URL.createObjectURL(b),a=document.createElement('a');
-    a.href=url; a.download=((state.participant["Your name"]||"whole-brain")+" alignment").trim().replace(/\s+/g,'-').toLowerCase()+".png";
-    document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(url),1500); },'image/png'); }
+async function renderCard(kind,cv){
+  const g=cv.getContext('2d'); if(!g) return; const W=1080,H=1350; await ready();
+  const P=state._P, E=state._E, p=state.participant;
+  const nm=(p["Your name"]||"").trim(), org=(p["Organization name"]||"").trim();
+  g.fillStyle="#0A0A0A"; g.fillRect(0,0,W,H); drawHeader(g,W); g.textAlign="center"; g.textBaseline="alphabetic";
+  if(kind==='personal'||kind==='organization'){
+    const S=kind==='personal'?P:E, color=kind==='personal'?YOU_COLOR:ORG_COLOR, meta=kind==='personal'?PERSONAL_META:ORG_META;
+    const subtitle=kind==='personal'?"PERSONAL PROFILE":"ORGANIZATION PROFILE";
+    const who=kind==='personal'?nm:org, suffix=kind==='personal'?"Personal Profile":"Organization Profile";
+    const title=who?who+"\u2019s "+suffix:suffix; const pr=S.ranked[0].q;
+    g.fillStyle="#fff"; g.font="500 40px 'General Sans',sans-serif"; g.fillText(title,W/2,196);
+    g.fillStyle=color; g.font="500 20px 'IBM Plex Mono',monospace"; g.fillText(subtitle,W/2,242);
+    g.fillStyle=color; g.font="700 76px 'General Sans',sans-serif"; g.fillText(QNAME[pr],W/2,322);
+    g.fillStyle="#C8C8C8"; g.font="400 26px 'General Sans',sans-serif"; g.fillText(meta[pr].tag,W/2,368);
+    cardRadar(g,[[S,color]],W/2,580,168); drawRankList(g,S,meta,color,840); drawFooter(g,W); return;
+  }
+  if(kind==='overlay'){
+    const title=(nm&&org)?nm+" \u00d7 "+org:(nm||org||"Whole-Brain Alignment");
+    g.fillStyle="#fff"; g.font="500 40px 'General Sans',sans-serif"; g.fillText(title,W/2,196);
+    g.fillStyle="#C8C8C8"; g.font="500 20px 'IBM Plex Mono',monospace"; g.fillText("YOU VS YOUR ORGANIZATION",W/2,242);
+    g.font="600 36px 'General Sans',sans-serif"; g.fillStyle=YOU_COLOR; g.fillText("You: "+QNAME[P.ranked[0].q],W/2,304);
+    g.fillStyle=ORG_COLOR; g.fillText("Organization: "+QNAME[E.ranked[0].q],W/2,350);
+    cardRadar(g,[[P,YOU_COLOR],[E,ORG_COLOR]],W/2,640,198); drawLegendRow(g,930,W/2); drawFooter(g,W); return;
+  }
+  if(kind==='scores'){
+    const title=(nm&&org)?nm+" \u00d7 "+org:"Scores & Rankings";
+    g.fillStyle="#fff"; g.font="500 40px 'General Sans',sans-serif"; g.fillText(title,W/2,196);
+    g.fillStyle="#C8C8C8"; g.font="500 20px 'IBM Plex Mono',monospace"; g.fillText("SCORES & RANKINGS",W/2,242);
+    g.textAlign="left"; g.font="500 20px 'IBM Plex Mono',monospace"; g.fillStyle="#8A8A8A"; g.fillText("QUADRANT",120,340);
+    g.textAlign="right"; g.fillStyle=YOU_COLOR; g.fillText("YOU",720,340); g.fillStyle=ORG_COLOR; g.fillText("ORG",960,340);
+    g.strokeStyle="#2A2A2A"; g.lineWidth=2; g.beginPath(); g.moveTo(120,360); g.lineTo(960,360); g.stroke();
+    const lv=["Primary","Secondary","Tertiary","Fourth"], prk={}, erk={};
+    P.ranked.forEach((x,i)=>prk[x.q]=i); E.ranked.forEach((x,i)=>erk[x.q]=i);
+    let y=424; order.forEach(q=>{
+      g.textAlign="left"; g.fillStyle="#fff"; g.font="600 34px 'General Sans',sans-serif"; g.fillText(QNAME[q],120,y);
+      g.fillStyle="#8A8A8A"; g.font="400 18px 'IBM Plex Mono',monospace"; g.fillText(lv[prk[q]].toUpperCase()+" you  \u00b7  "+lv[erk[q]].toUpperCase()+" org",120,y+30);
+      g.textAlign="right"; g.fillStyle=YOU_COLOR; g.font="700 36px 'General Sans',sans-serif"; g.fillText(Math.round(P.byQ[q].combined*100)+"%",720,y+6);
+      g.fillStyle=ORG_COLOR; g.fillText(Math.round(E.byQ[q].combined*100)+"%",960,y+6); y+=124;
+    });
+    drawLegendRow(g,y+6,W/2); drawFooter(g,W); return;
+  }
+}
+function downloadCard(kind){
+  const cv=document.createElement('canvas'); cv.width=1080; cv.height=1350;
+  renderCard(kind,cv).then(function(){ cv.toBlob(function(b){ if(!b)return; const url=URL.createObjectURL(b),a=document.createElement('a');
+    const base=(state.participant["Your name"]||state.participant["Organization name"]||"whole-brain").trim().replace(/\s+/g,'-').toLowerCase();
+    const label={personal:"personal-profile",organization:"organization-profile",overlay:"alignment",scores:"scores"}[kind]||kind;
+    a.href=url; a.download=base+"-"+label+".png"; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(url),1500); },'image/png'); });
+}

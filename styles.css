@@ -206,3 +206,6 @@ h1{font-size:clamp(36px,6vw,60px);line-height:1.02;font-weight:700;letter-spacin
 .cmp-table td.muted{font-size:11px;color:var(--muted);font-family:var(--mono)}
 .cmp-table tbody tr:last-child td{border-bottom:none}
 @media(max-width:620px){ .steps{grid-template-columns:1fr} .chart-grid{grid-template-columns:1fr} }
+
+.card-dl-row{text-align:center;margin-top:14px}
+.card-dl{font-size:13px;padding:9px 20px}
