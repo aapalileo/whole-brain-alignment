@@ -83,6 +83,17 @@ function scoreSet(store){
   return {byQ:r,ranked};
 }
 
+function compareText(P,E){
+  const pPrim=P.ranked[0].q,ePrim=E.ranked[0].q;
+  const topP=[P.ranked[0].q,P.ranked[1].q], topE=[E.ranked[0].q,E.ranked[1].q];
+  const shared=topP.filter(q=>topE.includes(q));
+  let maxGap=-1,mq=null; order.forEach(q=>{const dd=Math.abs(P.byQ[q].combined-E.byQ[q].combined); if(dd>maxGap){maxGap=dd;mq=q;}});
+  const pc=v=>Math.round(v*100)+'%';
+  const alignText=shared.length?`You and your organization are aligned on ${shared.map(q=>QNAME[q]).join(" and ")}.`+(pPrim===ePrim?` You both lead with ${QNAME[pPrim]}, so your personal strength reinforces where the organization focuses.`:``):`You and your organization do not share a top strength. How you naturally work and where the organization focuses pull in different directions, which can create friction.`;
+  const pBig=P.byQ[mq].combined>=E.byQ[mq].combined;
+  const misalignText=`The widest gap is ${QNAME[mq]} (${pc(P.byQ[mq].combined)} you vs ${pc(E.byQ[mq].combined)} organization). `+(pBig?`This is a strength you bring that the organization underuses, an opportunity to champion it.`:`This is an area the organization leans on that is not your natural strength, so you may need to partner with others or deliberately stretch here.`);
+  return {alignText,misalignText};
+}
 // ---- radar (one or two overlaid profiles) ----
 function radar(sets){
   const cx=170,cy=152,R=106;
@@ -129,6 +140,23 @@ function renderResults(){
       <td>${dtxt}</td></tr>`;
   });
 
+  const pFourth=P.ranked[3].q, eFourth=E.ranked[3].q; const CT=compareText(P,E);
+  const analysisHtml=`
+    <div class="card-dark analysis"><h3>Personal analysis</h3>
+      <div class="split">
+        <div class="side side-str" style="--ac:${YOU_COLOR}"><div class="side-label">Your preference</div><div class="side-q" style="color:${YOU_COLOR}">${QNAME[pPrim]}</div><div class="side-words">${PERSONAL_META[pPrim].words}</div><p>${PERSONAL_META[pPrim].strength}</p></div>
+        <div class="side side-gap"><div class="side-label gap">Your blind spot</div><div class="side-q muted">${QNAME[pFourth]}</div><div class="side-words">${PERSONAL_META[pFourth].words}</div><p>${PERSONAL_META[pFourth].risk}</p></div>
+      </div><div class="card-dl-row"><button class="btn btn-ghost card-dl" data-dl="analysis-personal">Download image</button></div></div>
+    <div class="card-dark analysis"><h3>Organization analysis</h3>
+      <div class="split">
+        <div class="side side-str" style="--ac:${ORG_COLOR}"><div class="side-label">Organization focus</div><div class="side-q" style="color:${ORG_COLOR}">${QNAME[ePrim]}</div><div class="side-words">${ORG_META[ePrim].words}</div><p>${ORG_META[ePrim].strength}</p></div>
+        <div class="side side-gap"><div class="side-label gap">Organization blind spot</div><div class="side-q muted">${QNAME[eFourth]}</div><div class="side-words">${ORG_META[eFourth].words}</div><p>${ORG_META[eFourth].risk}</p></div>
+      </div><div class="card-dl-row"><button class="btn btn-ghost card-dl" data-dl="analysis-org">Download image</button></div></div>
+    <div class="card-dark analysis"><h3>You vs your organization</h3>
+      <div class="split">
+        <div class="side side-str" style="--ac:${YOU_COLOR}"><div class="side-label">Where you align</div><p>${CT.alignText}</p></div>
+        <div class="side side-gap"><div class="side-label gap">Where you diverge</div><p>${CT.misalignText}</p></div>
+      </div><div class="card-dl-row"><button class="btn btn-ghost card-dl" data-dl="analysis-compare">Download image</button></div></div>`;
   $('#results-content').innerHTML=`
     <div class="result-hero">
       <div class="eyebrow">Your Whole-Brain Alignment</div>
@@ -152,7 +180,8 @@ function renderResults(){
       </table>
       <p class="muted" style="margin-top:10px">Gap is your score minus your organization's, in points. Positive means stronger in you than in the organization.</p>
       <div class="card-dl-row"><button class="btn btn-ghost card-dl" data-dl="scores">Download image</button></div>
-    </div>`;
+    </div>
+    ${analysisHtml}`;
 }
 
 // ---- save to sheet ----
@@ -201,6 +230,7 @@ function drawRankList(g,S,meta,color,y0){ var levels=["Primary","Secondary","Ter
     g.textAlign="right"; g.fillStyle=isP?color:"#C8C8C8"; g.font="700 40px 'General Sans',sans-serif"; g.fillText(Math.round(x.combined*100)+"%",962,y+34);
     y+=106; });
 }
+function wrapText(g,text,x,y,maxW,lh){ const words=String(text).split(' '); let line=''; for(let i=0;i<words.length;i++){ const t=line+words[i]+' '; if(g.measureText(t).width>maxW && i>0){ g.fillText(line.trim(),x,y); line=words[i]+' '; y+=lh; } else line=t; } g.fillText(line.trim(),x,y); return y; }
 async function renderCard(kind,cv){
   const g=cv.getContext('2d'); if(!g) return; const W=1080,H=1350; await ready();
   const P=state._P, E=state._E, p=state.participant;
@@ -225,6 +255,35 @@ async function renderCard(kind,cv){
     g.fillStyle=ORG_COLOR; g.fillText("Organization: "+QNAME[E.ranked[0].q],W/2,350);
     cardRadar(g,[[P,YOU_COLOR],[E,ORG_COLOR]],W/2,640,198); drawLegendRow(g,930,W/2); drawFooter(g,W); return;
   }
+  if(kind==='analysis-personal'||kind==='analysis-org'){
+    const isP=kind==='analysis-personal', S=isP?P:E, color=isP?YOU_COLOR:ORG_COLOR, meta=isP?PERSONAL_META:ORG_META;
+    const who=isP?nm:org, suffix=isP?"Personal Analysis":"Organization Analysis", title=who?who+"\u2019s "+suffix:suffix;
+    const pr=S.ranked[0].q, fo=S.ranked[3].q;
+    g.fillStyle="#fff"; g.font="500 40px 'General Sans',sans-serif"; g.fillText(title,W/2,196);
+    g.fillStyle=color; g.font="500 20px 'IBM Plex Mono',monospace"; g.fillText(isP?"PERSONAL ANALYSIS":"ORGANIZATION ANALYSIS",W/2,242);
+    g.textAlign="left"; g.textBaseline="alphabetic";
+    g.fillStyle=color; g.font="500 20px 'IBM Plex Mono',monospace"; g.fillText(isP?"YOUR PREFERENCE":"ORGANIZATION FOCUS",120,330);
+    g.fillStyle=color; g.font="700 56px 'General Sans',sans-serif"; g.fillText(QNAME[pr],120,392);
+    g.fillStyle="#8A8A8A"; g.font="400 20px 'General Sans',sans-serif"; g.fillText(meta[pr].words,120,424);
+    g.fillStyle="#D8D8D8"; g.font="400 25px 'General Sans',sans-serif"; wrapText(g,meta[pr].strength,120,476,840,38);
+    g.strokeStyle="#2A2A2A"; g.lineWidth=2; g.beginPath(); g.moveTo(120,662); g.lineTo(960,662); g.stroke();
+    g.fillStyle="#E1A200"; g.font="500 20px 'IBM Plex Mono',monospace"; g.fillText(isP?"YOUR BLIND SPOT":"ORGANIZATION BLIND SPOT",120,742);
+    g.fillStyle="#8A8A8A"; g.font="700 56px 'General Sans',sans-serif"; g.fillText(QNAME[fo],120,804);
+    g.fillStyle="#8A8A8A"; g.font="400 20px 'General Sans',sans-serif"; g.fillText(meta[fo].words,120,836);
+    g.fillStyle="#D8D8D8"; g.font="400 25px 'General Sans',sans-serif"; wrapText(g,meta[fo].risk,120,888,840,38);
+    g.textAlign="center"; drawFooter(g,W); return;
+  }
+  if(kind==='analysis-compare'){
+    const CT=compareText(P,E), title=(nm&&org)?nm+" \u00d7 "+org:"Alignment Analysis";
+    g.fillStyle="#fff"; g.font="500 40px 'General Sans',sans-serif"; g.fillText(title,W/2,196);
+    g.fillStyle="#C8C8C8"; g.font="500 20px 'IBM Plex Mono',monospace"; g.fillText("ALIGNMENT ANALYSIS",W/2,242);
+    g.textAlign="left"; g.textBaseline="alphabetic";
+    g.fillStyle=YOU_COLOR; g.font="500 20px 'IBM Plex Mono',monospace"; g.fillText("WHERE YOU ALIGN",120,340);
+    g.fillStyle="#D8D8D8"; g.font="400 26px 'General Sans',sans-serif"; let yy=wrapText(g,CT.alignText,120,394,840,42);
+    g.fillStyle="#E1A200"; g.font="500 20px 'IBM Plex Mono',monospace"; g.fillText("WHERE YOU DIVERGE",120,yy+90);
+    g.fillStyle="#D8D8D8"; g.font="400 26px 'General Sans',sans-serif"; wrapText(g,CT.misalignText,120,yy+146,840,42);
+    g.textAlign="center"; drawFooter(g,W); return;
+  }
   if(kind==='scores'){
     const title=(nm&&org)?nm+" \u00d7 "+org:"Scores & Rankings";
     g.fillStyle="#fff"; g.font="500 40px 'General Sans',sans-serif"; g.fillText(title,W/2,196);
@@ -247,6 +306,6 @@ function downloadCard(kind){
   const cv=document.createElement('canvas'); cv.width=1080; cv.height=1350;
   renderCard(kind,cv).then(function(){ cv.toBlob(function(b){ if(!b)return; const url=URL.createObjectURL(b),a=document.createElement('a');
     const base=(state.participant["Your name"]||state.participant["Organization name"]||"whole-brain").trim().replace(/\s+/g,'-').toLowerCase();
-    const label={personal:"personal-profile",organization:"organization-profile",overlay:"alignment",scores:"scores"}[kind]||kind;
+    const label={personal:"personal-profile",organization:"organization-profile",overlay:"alignment",scores:"scores","analysis-personal":"personal-analysis","analysis-org":"organization-analysis","analysis-compare":"alignment-analysis"}[kind]||kind;
     a.href=url; a.download=base+"-"+label+".png"; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(url),1500); },'image/png'); });
 }

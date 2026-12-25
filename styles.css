@@ -209,3 +209,15 @@ h1{font-size:clamp(36px,6vw,60px);line-height:1.02;font-weight:700;letter-spacin
 
 .card-dl-row{text-align:center;margin-top:14px}
 .card-dl{font-size:13px;padding:9px 20px}
+
+/* analysis sections */
+.analysis .split{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.side{background:var(--bg-2);border:1px solid var(--line);border-left:3px solid var(--ac,#4A4A4A);border-radius:var(--r);padding:16px 18px}
+.side-gap{border-left:3px dashed #4A4A4A}
+.side-label{font-family:var(--mono);font-size:10.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--gray)}
+.side-label.gap{color:#E1A200}
+.side-q{font-size:22px;font-weight:700;margin-top:7px;line-height:1.1}
+.side-q.muted{color:var(--muted)}
+.side-words{font-size:12px;color:var(--muted);font-weight:500;margin-top:3px}
+.side p{font-size:13.5px;line-height:1.55;color:#d8d8d8;margin:11px 0 0}
+@media(max-width:620px){ .analysis .split{grid-template-columns:1fr} }

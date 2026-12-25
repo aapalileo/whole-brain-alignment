@@ -4,16 +4,32 @@ const QUADRANTS = {
   C: { name: "Connector" }, D: { name: "Dreamer" }
 };
 const PERSONAL_META = {
-  A:{tag:"Logical / Analytical",  words:"Logical. Analytical. Factual."},
-  B:{tag:"Organized / Sequential",words:"Organized. Sequential. Detailed."},
-  C:{tag:"Interpersonal / Feeling",words:"Empathetic. Expressive. Relational."},
-  D:{tag:"Holistic / Creative",   words:"Creative. Integrative. Imaginative."}
+  A:{tag:"Logical / Analytical",  words:"Logical. Analytical. Factual.",
+     strength:"You bring logic, rigor, and clear analysis, cutting through noise with facts and sound reasoning.",
+     risk:"You may lean on gut over evidence and skip the hard analysis, so decisions can lack rigor."},
+  B:{tag:"Organized / Sequential",words:"Organized. Sequential. Detailed.",
+     strength:"You bring structure, follow-through, and reliability, turning plans into results consistently.",
+     risk:"You may find structure, detail, and follow-through draining, so execution and consistency can slip."},
+  C:{tag:"Interpersonal / Feeling",words:"Empathetic. Expressive. Relational.",
+     strength:"You read people well and build trust, leading with empathy, communication, and relationships.",
+     risk:"You may overlook the human side and can come across as detached, missing how others feel."},
+  D:{tag:"Holistic / Creative",   words:"Creative. Integrative. Imaginative.",
+     strength:"You think big-picture and generate fresh ideas, comfortable with change and new possibilities.",
+     risk:"You may stay with the familiar and resist new ideas, missing the bigger picture and what is next."}
 };
 const ORG_META = {
-  A:{tag:"Data & Analysis",     words:"Data-driven. Rigorous. Analytical."},
-  B:{tag:"Process & Execution", words:"Operational. Reliable. Structured."},
-  C:{tag:"People & Culture",    words:"People-centered. Relational. Service-driven."},
-  D:{tag:"Vision & Innovation", words:"Visionary. Innovative. Bold."}
+  A:{tag:"Data & Analysis",     words:"Data-driven. Rigorous. Analytical.",
+     strength:"The organization decides with data and rigor, strong on analysis, metrics, and sound business cases.",
+     risk:"The organization underinvests in data and analysis, so decisions can lean on gut and lack evidence."},
+  B:{tag:"Process & Execution", words:"Operational. Reliable. Structured.",
+     strength:"The organization executes reliably, strong on process, quality, and consistent delivery.",
+     risk:"The organization is light on process and discipline, so delivery and quality can be inconsistent."},
+  C:{tag:"People & Culture",    words:"People-centered. Relational. Service-driven.",
+     strength:"The organization centers people and customers, strong on culture, service, and relationships.",
+     risk:"The organization underinvests in people and customers, so culture, service, and loyalty can suffer."},
+  D:{tag:"Vision & Innovation", words:"Visionary. Innovative. Bold.",
+     strength:"The organization pursues vision and innovation, strong on new ideas, markets, and future bets.",
+     risk:"The organization underinvests in innovation, so it risks stagnating and missing new opportunities."}
 };
 
 // PART 1 - personal (5 Likert per quadrant + 12 forced choice)
