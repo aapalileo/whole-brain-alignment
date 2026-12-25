@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Whole-Brain Alignment | Bootleg</title>
+<meta name="description" content="Compare your personal thinking style with your organization's focus across four Whole-Brain styles." />
+<link rel="icon" href="favicon.png" type="image/png" />
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="preconnect" href="https://api.fontshare.com">
+<link rel="preconnect" href="https://cdn.fontshare.com" crossorigin>
+<link href="https://api.fontshare.com/v2/css?f[]=general-sans@400,500,600,700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+<header class="site-header">
+  <div class="wrap header-inner">
+    <a class="brand" href="#"><img src="logo-mark.png" alt="" class="mark" /><span class="brand-name">bootleg</span></a>
+    <span class="header-tag">Whole-Brain&reg; Alignment</span>
+  </div>
+</header>
+
+<main>
+  <!-- INTRO -->
+  <section id="screen-intro" class="screen">
+    <div class="hero wrap">
+      <img src="logo-lockup.png" alt="cia bootleg manila" class="hero-lockup" />
+      <div class="eyebrow">Whole-Brain Alignment</div>
+      <h1>You vs your<br>organization</h1>
+      <p class="lede">Two short parts. First your own thinking style, then where your organization actually focuses. See how aligned the two are across the four Whole-Brain styles.</p>
+    </div>
+    <div class="wrap narrow">
+      <div class="steps">
+        <div class="step"><span class="step-n">1</span><div><b>About you</b><p>How you naturally think, decide, and work.</p></div></div>
+        <div class="step"><span class="step-n">2</span><div><b>About your organization</b><p>Where your enterprise concentrates its focus.</p></div></div>
+      </div>
+      <div class="panel">
+        <div class="panel-label">Your details</div>
+        <div id="participant-fields" class="fields"></div>
+        <button id="start-btn" class="btn btn-primary btn-block">Start <span class="arr">&rarr;</span></button>
+        <p class="fineprint">About 8-10 minutes &middot; No right or wrong answers &middot; Your responses stay in your browser.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- PART 1 LIKERT -->
+  <section id="screen-p1-likert" class="screen hidden">
+    <div class="wrap narrow">
+      <div class="section-head"><div class="eyebrow">Part 1 / About you</div><h2>How much does each sound like you?</h2></div>
+      <div id="p1-likert-list" class="qlist"></div>
+      <div class="nav-row"><button class="btn btn-ghost" data-goto="intro">&larr; Back</button><button class="btn btn-primary" data-next="p1-likert">Continue <span class="arr">&rarr;</span></button></div>
+    </div>
+  </section>
+  <!-- PART 1 FORCED -->
+  <section id="screen-p1-forced" class="screen hidden">
+    <div class="wrap narrow">
+      <div class="section-head"><div class="eyebrow">Part 1 / About you</div><h2>Which is more like you?</h2><p class="sub">Pick one in every pair, even when it's a hard call.</p></div>
+      <div id="p1-forced-list" class="qlist"></div>
+      <div class="nav-row"><button class="btn btn-ghost" data-goto="p1-likert">&larr; Back</button><button class="btn btn-primary" data-next="p1-forced">Continue to Part 2 <span class="arr">&rarr;</span></button></div>
+    </div>
+  </section>
+  <!-- PART 2 LIKERT -->
+  <section id="screen-p2-likert" class="screen hidden">
+    <div class="wrap narrow">
+      <div class="section-head"><div class="eyebrow">Part 2 / About your organization</div><h2>How much does each describe your organization?</h2></div>
+      <div id="p2-likert-list" class="qlist"></div>
+      <div class="nav-row"><button class="btn btn-ghost" data-goto="p1-forced">&larr; Back</button><button class="btn btn-primary" data-next="p2-likert">Continue <span class="arr">&rarr;</span></button></div>
+    </div>
+  </section>
+  <!-- PART 2 FORCED -->
+  <section id="screen-p2-forced" class="screen hidden">
+    <div class="wrap narrow">
+      <div class="section-head"><div class="eyebrow">Part 2 / About your organization</div><h2>Which is more like your organization?</h2><p class="sub">Pick one in every pair.</p></div>
+      <div id="p2-forced-list" class="qlist"></div>
+      <div class="nav-row"><button class="btn btn-ghost" data-goto="p2-likert">&larr; Back</button><button id="submit-btn" class="btn btn-primary">See my results <span class="arr">&rarr;</span></button></div>
+    </div>
+  </section>
+
+  <!-- RESULTS -->
+  <section id="screen-results" class="screen hidden">
+    <div class="wrap narrow">
+      <div id="results-content"></div>
+      <div class="nav-row no-print">
+        <button class="btn btn-ghost" data-goto="intro">Start over</button>
+        <button id="print-btn" class="btn btn-primary">Download / Print (PDF)</button>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="site-footer no-print">
+  <div class="wrap footer-inner">
+    <div class="foot-brand"><img src="logo-mark.png" alt="" class="mark sm"/><span>bootleg</span></div>
+    <div class="foot-contact">
+      <a href="https://www.ciabootleg.ph" target="_blank" rel="noopener">www.ciabootleg.ph</a>
+      <a href="mailto:info@bootleg.ph">info@bootleg.ph</a>
+      <a href="https://instagram.com/ciabootlegmanila" target="_blank" rel="noopener">@ciabootlegmanila</a>
+    </div>
+  </div>
+</footer>
+
+<div id="toast" class="toast hidden"></div>
+<script src="data.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
