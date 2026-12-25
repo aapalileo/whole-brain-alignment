@@ -82,9 +82,9 @@
   <section id="screen-results" class="screen hidden">
     <div class="wrap narrow">
       <div id="results-content"></div>
-      <div class="nav-row no-print">
+      <button id="dl-all" class="btn btn-primary btn-block no-print">Download all images (ZIP)</button>
+      <div class="nav-row no-print" style="margin-top:12px;justify-content:center">
         <button class="btn btn-ghost" data-goto="intro">Start over</button>
-        <button id="print-btn" class="btn btn-primary">Download / Print (PDF)</button>
       </div>
     </div>
   </section>
@@ -102,6 +102,7 @@
 </footer>
 
 <div id="toast" class="toast hidden"></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
 <script src="data.js"></script>
 <script src="app.js"></script>
 </body>

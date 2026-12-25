@@ -64,7 +64,7 @@ $('#submit-btn').addEventListener('click',()=>{
   renderResults(); saveToSheet(); show('results');
   document.querySelectorAll('[data-dl]').forEach(b=>b.onclick=()=>downloadCard(b.dataset.dl));
 });
-$('#print-btn').addEventListener('click',()=>window.print());
+const _dlAll=document.getElementById('dl-all'); if(_dlAll) _dlAll.addEventListener('click',downloadAll);
 
 // ---- scoring ----
 function scoreSet(store){
@@ -312,4 +312,26 @@ function downloadCard(kind){
     const base=(state.participant["Your name"]||state.participant["Organization name"]||"whole-brain").trim().replace(/\s+/g,'-').toLowerCase();
     const label={personal:"personal-profile",organization:"organization-profile",overlay:"alignment",scores:"scores","analysis-personal":"personal-analysis","analysis-org":"organization-analysis","analysis-compare":"alignment-analysis"}[kind]||kind;
     a.href=url; a.download=base+"-"+label+".png"; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(url),1500); },'image/png'); });
+}
+async function downloadAll(){
+  const btn=document.getElementById('dl-all'); const orig=btn?btn.textContent:'';
+  if(btn){ btn.disabled=true; btn.textContent="Preparing images…"; }
+  try{
+    const labels={personal:"1-personal-profile",organization:"2-organization-profile",overlay:"3-you-vs-organization",scores:"4-scores-and-rankings","analysis-personal":"5-personal-analysis","analysis-org":"6-organization-analysis","analysis-compare":"7-alignment-analysis"};
+    const nm=(state.participant["Your name"]||"").trim(), org=(state.participant["Organization name"]||"").trim();
+    const base=((nm&&org)?nm+"-"+org:(nm||org||"whole-brain")).trim().replace(/\s+/g,'-').toLowerCase();
+    const folder=base+"-whole-brain-alignment";
+    if(typeof JSZip==="undefined"){ for(const k of Object.keys(labels)){ downloadCard(k); await new Promise(r=>setTimeout(r,600)); } return; }
+    const zip=new JSZip();
+    for(const kind of Object.keys(labels)){
+      const cv=document.createElement('canvas'); cv.width=1080; cv.height=1350;
+      await renderCard(kind,cv);
+      const blob=await new Promise(res=>cv.toBlob(res,'image/png'));
+      if(blob) zip.file(folder+"/"+labels[kind]+".png", blob);
+    }
+    const out=await zip.generateAsync({type:"blob"});
+    const url=URL.createObjectURL(out), a=document.createElement('a');
+    a.href=url; a.download=folder+".zip"; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(url),2000);
+  }catch(e){ toast("Could not prepare the download. Please try again."); }
+  finally{ if(btn){ btn.disabled=false; btn.textContent=orig; } }
 }
