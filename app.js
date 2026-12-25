@@ -141,18 +141,22 @@ function renderResults(){
   });
 
   const pFourth=P.ranked[3].q, eFourth=E.ranked[3].q; const CT=compareText(P,E);
+  const _nm=(state.participant["Your name"]||"").trim(), _org=(state.participant["Organization name"]||"").trim();
+  const youPoss=_nm?escapeHtml(_nm)+"’s":"Your", youTitle=_nm?escapeHtml(_nm):"You";
+  const orgPoss=_org?escapeHtml(_org)+"’s":"Your organization’s", orgTitle=_org?escapeHtml(_org):"Your organization";
+  const leadLabel=_nm?escapeHtml(_nm)+" leads with":"You lead with";
   const analysisHtml=`
-    <div class="card-dark analysis"><h3>Personal analysis</h3>
+    <div class="card-dark analysis"><h3>${youPoss} analysis</h3>
       <div class="split">
         <div class="side side-str" style="--ac:${YOU_COLOR}"><div class="side-label">Your preference</div><div class="side-q" style="color:${YOU_COLOR}">${QNAME[pPrim]}</div><div class="side-words">${PERSONAL_META[pPrim].words}</div><p>${PERSONAL_META[pPrim].strength}</p></div>
         <div class="side side-gap"><div class="side-label gap">Your blind spot</div><div class="side-q muted">${QNAME[pFourth]}</div><div class="side-words">${PERSONAL_META[pFourth].words}</div><p>${PERSONAL_META[pFourth].risk}</p></div>
       </div><div class="card-dl-row"><button class="btn btn-ghost card-dl" data-dl="analysis-personal">Download image</button></div></div>
-    <div class="card-dark analysis"><h3>Organization analysis</h3>
+    <div class="card-dark analysis"><h3>${orgPoss} analysis</h3>
       <div class="split">
         <div class="side side-str" style="--ac:${ORG_COLOR}"><div class="side-label">Organization focus</div><div class="side-q" style="color:${ORG_COLOR}">${QNAME[ePrim]}</div><div class="side-words">${ORG_META[ePrim].words}</div><p>${ORG_META[ePrim].strength}</p></div>
         <div class="side side-gap"><div class="side-label gap">Organization blind spot</div><div class="side-q muted">${QNAME[eFourth]}</div><div class="side-words">${ORG_META[eFourth].words}</div><p>${ORG_META[eFourth].risk}</p></div>
       </div><div class="card-dl-row"><button class="btn btn-ghost card-dl" data-dl="analysis-org">Download image</button></div></div>
-    <div class="card-dark analysis"><h3>You vs your organization</h3>
+    <div class="card-dark analysis"><h3>${youTitle} vs ${orgTitle}</h3>
       <div class="split">
         <div class="side side-str" style="--ac:${YOU_COLOR}"><div class="side-label">Where you align</div><p>${CT.alignText}</p></div>
         <div class="side side-gap"><div class="side-label gap">Where you diverge</div><p>${CT.misalignText}</p></div>
@@ -161,18 +165,18 @@ function renderResults(){
     <div class="result-hero">
       <div class="eyebrow">Your Whole-Brain Alignment</div>
       <div class="dual-primary">
-        <div class="dp"><span class="dp-label">You lead with</span><span class="dp-name" style="color:${YOU_COLOR}">${QNAME[pPrim]}</span><span class="dp-tag">${PERSONAL_META[pPrim].tag}</span></div>
+        <div class="dp"><span class="dp-label">${leadLabel}</span><span class="dp-name" style="color:${YOU_COLOR}">${QNAME[pPrim]}</span><span class="dp-tag">${PERSONAL_META[pPrim].tag}</span></div>
         <div class="dp-x">vs</div>
-        <div class="dp"><span class="dp-label">Your organization</span><span class="dp-name" style="color:${ORG_COLOR}">${QNAME[ePrim]}</span><span class="dp-tag">${ORG_META[ePrim].tag}</span></div>
+        <div class="dp"><span class="dp-label">${orgTitle}</span><span class="dp-name" style="color:${ORG_COLOR}">${QNAME[ePrim]}</span><span class="dp-tag">${ORG_META[ePrim].tag}</span></div>
       </div>
       ${who?`<div class="who">${escapeHtml(who)}</div>`:''}
     </div>
     <div class="insight"><p>${insight}</p><p class="muted">${gapLine}</p></div>
     <div class="chart-grid">
-      <div class="card-dark"><h3>1 &middot; Your personal profile</h3>${radar([{byQ:P.byQ,color:YOU_COLOR}])}<div class="card-dl-row"><button class="btn btn-ghost card-dl" data-dl="personal">Download image</button></div></div>
-      <div class="card-dark"><h3>2 &middot; Your organization</h3>${radar([{byQ:E.byQ,color:ORG_COLOR}])}<div class="card-dl-row"><button class="btn btn-ghost card-dl" data-dl="organization">Download image</button></div></div>
+      <div class="card-dark"><h3>1 &middot; ${youPoss} profile</h3>${radar([{byQ:P.byQ,color:YOU_COLOR}])}<div class="card-dl-row"><button class="btn btn-ghost card-dl" data-dl="personal">Download image</button></div></div>
+      <div class="card-dark"><h3>2 &middot; ${orgPoss} profile</h3>${radar([{byQ:E.byQ,color:ORG_COLOR}])}<div class="card-dl-row"><button class="btn btn-ghost card-dl" data-dl="organization">Download image</button></div></div>
     </div>
-    <div class="card-dark"><h3>3 &middot; You vs your organization</h3>${radar([{byQ:P.byQ,color:YOU_COLOR},{byQ:E.byQ,color:ORG_COLOR}])}${legend()}<div class="card-dl-row"><button class="btn btn-ghost card-dl" data-dl="overlay">Download image</button></div></div>
+    <div class="card-dark"><h3>3 &middot; ${youTitle} vs ${orgTitle}</h3>${radar([{byQ:P.byQ,color:YOU_COLOR},{byQ:E.byQ,color:ORG_COLOR}])}${legend()}<div class="card-dl-row"><button class="btn btn-ghost card-dl" data-dl="overlay">Download image</button></div></div>
     <div class="card-dark"><h3>Scores &amp; rankings</h3>
       <table class="cmp-table">
         <thead><tr><th>Quadrant</th><th>You</th><th></th><th>Org</th><th></th><th>Gap</th></tr></thead>
